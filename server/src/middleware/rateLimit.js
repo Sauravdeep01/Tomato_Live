@@ -30,7 +30,7 @@ export function createRateLimiter({
     }
 
     const activeStore = store || defaultStore;
-    if (!activeStore) {
+    if (!activeStore || (typeof activeStore.isReady === 'function' && !activeStore.isReady())) {
       return next();
     }
 

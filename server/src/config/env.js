@@ -111,4 +111,13 @@ export const env = Object.freeze({
   rateLimitWindowMs: parsePositiveInt(process.env.RATE_LIMIT_WINDOW_MS, 60_000, 'RATE_LIMIT_WINDOW_MS'),
   rateLimitMax: parsePositiveInt(process.env.RATE_LIMIT_MAX, 120, 'RATE_LIMIT_MAX'),
   authRateLimitMax: parsePositiveInt(process.env.AUTH_RATE_LIMIT_MAX, 20, 'AUTH_RATE_LIMIT_MAX'),
+  redisHost: process.env.REDIS_HOST?.trim() || 'localhost',
+  redisPort: parsePort(process.env.REDIS_PORT ?? '6379'),
+  redisPassword: process.env.REDIS_PASSWORD?.trim() || undefined,
+  riderOfflineSeconds: parsePositiveInt(process.env.RIDER_OFFLINE_SECONDS, 60, 'RIDER_OFFLINE_SECONDS'),
+  riderGeoSearchRadiusKm: parsePositiveInt(
+    process.env.RIDER_GEO_SEARCH_RADIUS_KM,
+    5,
+    'RIDER_GEO_SEARCH_RADIUS_KM',
+  ),
 });

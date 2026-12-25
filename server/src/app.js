@@ -1,12 +1,17 @@
 import express from 'express';
 import { env } from './config/env.js';
-import { createRateLimiter } from './middleware/rateLimit.js';
+import { redis } from './config/redis.js';
+import { createRateLimiter, setRateLimitStore } from './middleware/rateLimit.js';
+import { createRedisRateLimitStore } from './middleware/redisRateLimitStore.js';
 import healthRouter from './modules/health/health.routes.js';
 import authRouter from './modules/auth/auth.routes.js';
 import ordersRouter from './modules/orders/order.routes.js';
+import ridersRouter from './modules/riders/rider.routes.js';
 import { paymentWebhookHandler } from './modules/payments/payment.routes.js';
 import { notFoundHandler } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
+
+setRateLimitStore(createRedisRateLimitStore(redis));
 
 export function createApp() {
   const app = express();
@@ -34,6 +39,7 @@ export function createApp() {
   app.use('/api/health', healthRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/orders', ordersRouter);
+  app.use('/api/riders', ridersRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

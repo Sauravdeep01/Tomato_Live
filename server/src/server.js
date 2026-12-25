@@ -2,6 +2,7 @@ import http from 'node:http';
 import { env } from './config/env.js';
 import { createApp } from './app.js';
 import { checkDatabaseConnection, disconnectDatabase } from './config/prisma.js';
+import { checkRedisConnection, disconnectRedis } from './config/redis.js';
 import { logger } from './utils/logger.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -28,7 +29,7 @@ async function shutdown(exitCode = 0) {
       });
     }
 
-    await disconnectDatabase();
+    await Promise.allSettled([disconnectDatabase(), disconnectRedis()]);
     clearTimeout(forceExitTimer);
     console.log('Server stopped.');
     process.exit(exitCode);
@@ -58,6 +59,12 @@ async function start() {
     await checkDatabaseConnection();
   } catch (error) {
     logger.error('Database connection failed', { code: error.code });
+  }
+
+  try {
+    await checkRedisConnection();
+  } catch (error) {
+    logger.error('Redis connection failed', { code: error.code });
   }
 }
 

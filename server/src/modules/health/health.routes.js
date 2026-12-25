@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { checkDatabaseConnection } from '../../config/prisma.js';
+import { checkRedisConnection } from '../../config/redis.js';
 import { env } from '../../config/env.js';
 import { logger } from '../../utils/logger.js';
 
@@ -13,27 +14,29 @@ router.get('/', async (_req, res) => {
     uptimeSeconds: Math.floor(process.uptime()),
   };
 
-  try {
-    await checkDatabaseConnection();
+  const [dbResult, redisResult] = await Promise.allSettled([
+    checkDatabaseConnection(),
+    checkRedisConnection(),
+  ]);
 
-    return res.status(200).json({
-      status: 'ok',
-      ...basePayload,
-      database: {
-        status: 'connected',
-      },
-    });
-  } catch (error) {
-    logger.error('Database health check failed', { code: error.code });
+  const dbConnected = dbResult.status === 'fulfilled';
+  const redisConnected = redisResult.status === 'fulfilled';
 
-    return res.status(503).json({
-      status: 'degraded',
-      ...basePayload,
-      database: {
-        status: 'disconnected',
-      },
-    });
+  if (!dbConnected) {
+    logger.error('Database health check failed', { code: dbResult.reason?.code });
   }
+
+  if (!redisConnected) {
+    logger.error('Redis health check failed', { code: redisResult.reason?.code });
+  }
+
+  const allHealthy = dbConnected && redisConnected;
+  return res.status(allHealthy ? 200 : 503).json({
+    status: allHealthy ? 'ok' : 'degraded',
+    ...basePayload,
+    database: { status: dbConnected ? 'connected' : 'disconnected' },
+    redis: { status: redisConnected ? 'connected' : 'disconnected' },
+  });
 });
 
 export default router;
