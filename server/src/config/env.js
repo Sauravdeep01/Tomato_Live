@@ -56,9 +56,47 @@ function parseEnum(value, allowedValues, fallback, name) {
   return normalized;
 }
 
+function parsePositiveInt(rawValue, fallback, name, { min = 1, max = Number.MAX_SAFE_INTEGER } = {}) {
+  if (rawValue === undefined || rawValue === '') {
+    return fallback;
+  }
+
+  const parsed = Number(rawValue);
+  if (!Number.isInteger(parsed) || parsed < min || parsed > max) {
+    throw new Error(`Invalid ${name} environment variable. Must be an integer between ${min} and ${max}.`);
+  }
+
+  return parsed;
+}
+
+function parseBoolean(rawValue, fallback, name) {
+  if (rawValue === undefined || rawValue === '') {
+    return fallback;
+  }
+
+  const normalized = rawValue.trim().toLowerCase();
+  if (normalized === 'true') return true;
+  if (normalized === 'false') return false;
+  throw new Error(`Invalid ${name} environment variable. Allowed values: true, false.`);
+}
+
+function parseJwtSecret(rawSecret) {
+  if (!rawSecret || rawSecret.trim().length < 16) {
+    throw new Error('Missing or weak JWT_SECRET environment variable (minimum 16 characters).');
+  }
+  return rawSecret;
+}
+
 export const env = Object.freeze({
   nodeEnv: parseEnum(process.env.NODE_ENV, ALLOWED_NODE_ENVS, 'development', 'NODE_ENV'),
   port: parsePort(process.env.PORT),
   logLevel: parseEnum(process.env.LOG_LEVEL, ALLOWED_LOG_LEVELS, 'info', 'LOG_LEVEL'),
   databaseUrl: parseDatabaseUrl(process.env.DATABASE_URL),
+  jwtSecret: parseJwtSecret(process.env.JWT_SECRET),
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN?.trim() || '24h',
+  bcryptRounds: parsePositiveInt(process.env.BCRYPT_ROUNDS, 10, 'BCRYPT_ROUNDS', { min: 4, max: 15 }),
+  rateLimitEnabled: parseBoolean(process.env.RATE_LIMIT_ENABLED, true, 'RATE_LIMIT_ENABLED'),
+  rateLimitWindowMs: parsePositiveInt(process.env.RATE_LIMIT_WINDOW_MS, 60_000, 'RATE_LIMIT_WINDOW_MS'),
+  rateLimitMax: parsePositiveInt(process.env.RATE_LIMIT_MAX, 120, 'RATE_LIMIT_MAX'),
+  authRateLimitMax: parsePositiveInt(process.env.AUTH_RATE_LIMIT_MAX, 20, 'AUTH_RATE_LIMIT_MAX'),
 });
