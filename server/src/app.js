@@ -3,6 +3,7 @@ import { env } from './config/env.js';
 import { createRateLimiter } from './middleware/rateLimit.js';
 import healthRouter from './modules/health/health.routes.js';
 import authRouter from './modules/auth/auth.routes.js';
+import ordersRouter from './modules/orders/order.routes.js';
 import { notFoundHandler } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -24,6 +25,7 @@ export function createApp() {
 
   app.use('/api/health', healthRouter);
   app.use('/api/auth', authRouter);
+  app.use('/api/orders', ordersRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
