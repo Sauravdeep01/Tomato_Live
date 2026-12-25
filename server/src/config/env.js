@@ -80,9 +80,11 @@ function parseBoolean(rawValue, fallback, name) {
   throw new Error(`Invalid ${name} environment variable. Allowed values: true, false.`);
 }
 
-function parseJwtSecret(rawSecret) {
-  if (!rawSecret || rawSecret.trim().length < 16) {
-    throw new Error('Missing or weak JWT_SECRET environment variable (minimum 16 characters).');
+function parseRequiredSecret(rawSecret, name, minLength = 1) {
+  if (!rawSecret || rawSecret.trim().length < minLength) {
+    throw new Error(
+      `Missing or weak ${name} environment variable (minimum ${minLength} characters).`,
+    );
   }
   return rawSecret;
 }
@@ -92,8 +94,18 @@ export const env = Object.freeze({
   port: parsePort(process.env.PORT),
   logLevel: parseEnum(process.env.LOG_LEVEL, ALLOWED_LOG_LEVELS, 'info', 'LOG_LEVEL'),
   databaseUrl: parseDatabaseUrl(process.env.DATABASE_URL),
-  jwtSecret: parseJwtSecret(process.env.JWT_SECRET),
+  jwtSecret: parseRequiredSecret(process.env.JWT_SECRET, 'JWT_SECRET', 16),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN?.trim() || '24h',
+  paymentWebhookSecret: parseRequiredSecret(
+    process.env.PAYMENT_WEBHOOK_SECRET,
+    'PAYMENT_WEBHOOK_SECRET',
+    8,
+  ),
+  paymentWebhookToleranceSeconds: parsePositiveInt(
+    process.env.PAYMENT_WEBHOOK_TOLERANCE_SECONDS,
+    300,
+    'PAYMENT_WEBHOOK_TOLERANCE_SECONDS',
+  ),
   bcryptRounds: parsePositiveInt(process.env.BCRYPT_ROUNDS, 10, 'BCRYPT_ROUNDS', { min: 4, max: 15 }),
   rateLimitEnabled: parseBoolean(process.env.RATE_LIMIT_ENABLED, true, 'RATE_LIMIT_ENABLED'),
   rateLimitWindowMs: parsePositiveInt(process.env.RATE_LIMIT_WINDOW_MS, 60_000, 'RATE_LIMIT_WINDOW_MS'),
