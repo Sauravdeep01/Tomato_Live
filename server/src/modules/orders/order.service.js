@@ -360,6 +360,22 @@ export async function updateOrderStatus({ orderId, toStatus, reason, user }) {
       },
     });
 
+    if (toStatus === 'READY') {
+      await tx.outboxEvent.create({
+        data: {
+          aggregateType: 'order',
+          aggregateId: order.id,
+          eventType: 'order.ready',
+          payload: {
+            orderId: order.id,
+            restaurantId: order.restaurantId,
+            readyAt: now.toISOString(),
+          },
+          status: 'PENDING',
+        },
+      });
+    }
+
     return tx.order.findUnique({
       where: { id: order.id },
       select: ORDER_SELECT,

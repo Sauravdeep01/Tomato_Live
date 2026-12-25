@@ -120,4 +120,34 @@ export const env = Object.freeze({
     5,
     'RIDER_GEO_SEARCH_RADIUS_KM',
   ),
+  dispatchOfferTtlSeconds: parsePositiveInt(
+    process.env.DISPATCH_OFFER_TTL_SECONDS,
+    30,
+    'DISPATCH_OFFER_TTL_SECONDS',
+  ),
+  dispatchMaxRetries: parsePositiveInt(
+    process.env.DISPATCH_MAX_RETRIES,
+    5,
+    'DISPATCH_MAX_RETRIES',
+  ),
+  dispatchRetryDelayMs: parsePositiveInt(
+    process.env.DISPATCH_RETRY_DELAY_MS,
+    10_000,
+    'DISPATCH_RETRY_DELAY_MS',
+  ),
+  dispatchConcurrency: parsePositiveInt(
+    process.env.DISPATCH_CONCURRENCY,
+    5,
+    'DISPATCH_CONCURRENCY',
+  ),
+  outboxPollIntervalMs: parsePositiveInt(
+    process.env.OUTBOX_POLL_INTERVAL_MS,
+    1_000,
+    'OUTBOX_POLL_INTERVAL_MS',
+  ),
+  outboxBatchSize: parsePositiveInt(
+    process.env.OUTBOX_BATCH_SIZE,
+    25,
+    'OUTBOX_BATCH_SIZE',
+  ),
 });
