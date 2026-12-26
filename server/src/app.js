@@ -1,4 +1,6 @@
 import express from 'express';
+import swaggerUi from 'swagger-ui-express';
+import { openApiSpec } from './docs/openapi.js';
 import { env } from './config/env.js';
 import { redis } from './config/redis.js';
 import { createRateLimiter, setRateLimitStore } from './middleware/rateLimit.js';
@@ -28,6 +30,9 @@ export function createApp() {
   );
 
   app.use(express.json({ limit: '1mb' }));
+
+  app.get('/docs.json', (_req, res) => res.status(200).json(openApiSpec));
+  app.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
   app.use(
     '/api',

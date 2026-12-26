@@ -7,6 +7,8 @@ node_modules/
 .env.*
 **/.env
 **/.env.*
+!.env.example
+!server/.env.example
 
 # Generated Prisma client (regenerated via `npm run prisma:generate` in server/)
 src/generated/
