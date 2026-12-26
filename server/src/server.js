@@ -3,6 +3,7 @@ import { env } from './config/env.js';
 import { createApp } from './app.js';
 import { checkDatabaseConnection, disconnectDatabase } from './config/prisma.js';
 import { checkRedisConnection, disconnectRedis } from './config/redis.js';
+import { attachTrackingSocket, closeTrackingSocket } from './sockets/tracking.socket.js';
 import { logger } from './utils/logger.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -23,6 +24,8 @@ async function shutdown(exitCode = 0) {
   forceExitTimer.unref();
 
   try {
+    await closeTrackingSocket();
+
     if (server?.listening) {
       await new Promise((resolve, reject) => {
         server.close((err) => (err ? reject(err) : resolve()));
@@ -43,6 +46,7 @@ async function shutdown(exitCode = 0) {
 async function start() {
   const app = createApp();
   server = http.createServer(app);
+  attachTrackingSocket(server);
 
   server.on('error', (error) => {
     logger.error('HTTP server error', { code: error.code });

@@ -4,6 +4,7 @@ import { env } from '../../config/env.js';
 import { AppError } from '../../utils/AppError.js';
 import { logger } from '../../utils/logger.js';
 import { estimateTravelMinutes, haversineDistanceKm } from '../../utils/geo.js';
+import { emitOrderStatusUpdate } from '../../sockets/tracking.socket.js';
 
 export const MAX_BATCH_SIZE = 2;
 
@@ -290,6 +291,20 @@ export async function assignBatchAtomically(
       riderId: result.rider_id,
       orderIds: sortedOrderIds,
     });
+
+    for (const assignment of result.assignments) {
+      emitOrderStatusUpdate(assignment.orderId, {
+        status: 'READY',
+        assignment: {
+          id: assignment.id,
+          rider_id: assignment.riderId,
+          batch_id: assignment.batchId,
+          status: assignment.status,
+          assigned_at: assignment.assignedAt,
+        },
+        updated_at: new Date().toISOString(),
+      });
+    }
 
     return result;
   } catch (error) {

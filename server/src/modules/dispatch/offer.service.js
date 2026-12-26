@@ -1,6 +1,7 @@
 import { prisma } from '../../config/prisma.js';
 import { AppError } from '../../utils/AppError.js';
 import { logger } from '../../utils/logger.js';
+import { emitOrderStatusUpdate } from '../../sockets/tracking.socket.js';
 
 export async function listRiderOffers({ riderId, user, now = new Date() }) {
   if (!user.riderId || user.riderId !== riderId) {
@@ -198,6 +199,16 @@ export async function acceptRiderOffer({ riderId, offerId, user, now = new Date(
         offerId: result.offer_id,
         orderId: result.order_id,
         riderId: result.rider_id,
+      });
+      emitOrderStatusUpdate(result.order_id, {
+        status: 'READY',
+        assignment: {
+          id: result.assignment.id,
+          rider_id: result.rider_id,
+          status: result.assignment.status,
+          assigned_at: result.assignment.assignedAt,
+        },
+        updated_at: new Date().toISOString(),
       });
     }
 

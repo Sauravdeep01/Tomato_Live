@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { prisma } from '../../config/prisma.js';
 import { AppError } from '../../utils/AppError.js';
+import { emitOrderStatusUpdate } from '../../sockets/tracking.socket.js';
 import { assertCanTransitionOrder, assertValidTransition } from './order.stateMachine.js';
 
 const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
@@ -421,7 +422,18 @@ export async function updateOrderStatus({ orderId, toStatus, reason, user }) {
     });
   });
 
-  return { order: toOrderResponse(updatedOrder) };
+  const formatted = toOrderResponse(updatedOrder);
+  emitOrderStatusUpdate(formatted.id, {
+    status: formatted.status,
+    payment_status: formatted.paymentStatus,
+    ready_at: formatted.readyAt,
+    picked_up_at: formatted.pickedUpAt,
+    delivered_at: formatted.deliveredAt,
+    cancelled_at: formatted.cancelledAt,
+    updated_at: formatted.updatedAt,
+  });
+
+  return { order: formatted };
 }
 
 export async function getOrderById({ orderId, user }) {

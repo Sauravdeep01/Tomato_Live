@@ -2,6 +2,7 @@ import { prisma } from '../../config/prisma.js';
 import { redis, connectRedis } from '../../config/redis.js';
 import { env } from '../../config/env.js';
 import { AppError } from '../../utils/AppError.js';
+import { broadcastRiderLocationToActiveOrders } from '../../sockets/tracking.socket.js';
 
 export const RIDERS_GEO_KEY = 'riders:geo';
 const RIDER_META_PREFIX = 'riders:meta:';
@@ -86,6 +87,13 @@ export async function updateRiderLocation({ riderId, lat, lng, user }) {
       },
     }),
   ]);
+
+  broadcastRiderLocationToActiveOrders({
+    riderId,
+    lat,
+    lng,
+    updatedAt: now,
+  }).catch(() => {});
 
   return {
     riderId,
