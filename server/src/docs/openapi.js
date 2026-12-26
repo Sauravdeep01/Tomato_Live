@@ -6,7 +6,7 @@ export const openApiSpec = {
     description:
       'Real-time food order dispatch, rider location tracking, HMAC-verified payment webhooks, and deterministic rule-based support backend.',
   },
-  servers: [{ url: 'http://localhost:3000', description: 'Local server' }],
+  servers: [{ url: '/', description: 'Current server' }],
   components: {
     securitySchemes: {
       bearerAuth: {
