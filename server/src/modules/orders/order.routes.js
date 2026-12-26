@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAuth, requireRole } from '../../middleware/auth.js';
+import { orderCreateRateLimiter } from '../../middleware/routeLimiters.js';
 import { validate } from '../../middleware/validate.js';
 import { createOrderSchema, orderIdParamSchema, updateOrderStatusSchema } from './order.schema.js';
 import { createOrder, getOrderById, updateOrderStatus } from './order.service.js';
@@ -10,6 +11,7 @@ router.post(
   '/',
   requireAuth,
   requireRole('customer'),
+  orderCreateRateLimiter,
   validate({ body: createOrderSchema }),
   async (req, res, next) => {
     try {

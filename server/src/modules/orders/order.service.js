@@ -376,6 +376,45 @@ export async function updateOrderStatus({ orderId, toStatus, reason, user }) {
       });
     }
 
+    if (toStatus === 'PICKED_UP') {
+      await tx.orderAssignment.updateMany({
+        where: { orderId: order.id, status: 'ASSIGNED' },
+        data: { status: 'PICKED_UP', pickedUpAt: now },
+      });
+    }
+
+    if ((toStatus === 'DELIVERED' || toStatus === 'CANCELLED') && order.assignments.length > 0) {
+      const assignedRiderIds = Array.from(new Set(order.assignments.map((a) => a.riderId)));
+      await tx.orderAssignment.updateMany({
+        where: { orderId: order.id, status: { in: ['ASSIGNED', 'PICKED_UP'] } },
+        data:
+          toStatus === 'DELIVERED'
+            ? { status: 'DELIVERED', deliveredAt: now }
+            : { status: 'CANCELLED', cancelledAt: now },
+      });
+
+      for (const assignedRiderId of assignedRiderIds) {
+        await tx.$executeRaw`
+          UPDATE "riders"
+          SET
+            "active_load" = GREATEST("active_load" - 1, 0),
+            "status" = CASE
+              WHEN "status" = 'BUSY' AND GREATEST("active_load" - 1, 0) < "capacity" THEN 'AVAILABLE'::"RiderStatus"
+              ELSE "status"
+            END,
+            "updated_at" = ${now}
+          WHERE "id" = ${assignedRiderId}::uuid
+        `;
+      }
+    }
+
+    if (toStatus === 'CANCELLED') {
+      await tx.dispatchOffer.updateMany({
+        where: { orderId: order.id, status: 'PENDING' },
+        data: { status: 'CANCELLED', respondedAt: now },
+      });
+    }
+
     return tx.order.findUnique({
       where: { id: order.id },
       select: ORDER_SELECT,

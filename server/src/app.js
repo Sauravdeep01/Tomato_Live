@@ -7,6 +7,7 @@ import healthRouter from './modules/health/health.routes.js';
 import authRouter from './modules/auth/auth.routes.js';
 import ordersRouter from './modules/orders/order.routes.js';
 import ridersRouter from './modules/riders/rider.routes.js';
+import dispatchRouter from './modules/dispatch/dispatch.routes.js';
 import { paymentWebhookHandler } from './modules/payments/payment.routes.js';
 import { notFoundHandler } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -40,6 +41,7 @@ export function createApp() {
   app.use('/api/auth', authRouter);
   app.use('/api/orders', ordersRouter);
   app.use('/api/riders', ridersRouter);
+  app.use('/api/dispatch', dispatchRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

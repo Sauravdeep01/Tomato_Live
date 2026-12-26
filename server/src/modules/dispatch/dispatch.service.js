@@ -3,21 +3,10 @@ import { env } from '../../config/env.js';
 import { logger } from '../../utils/logger.js';
 import { findNearbyEligibleRiders } from '../riders/rider.service.js';
 import { enqueueDispatchOrderJob, enqueueOfferExpiryJob } from '../../queues/dispatch.queue.js';
+import { computeDemandSnapshot, rankEligibleRidersWithSurge } from './surge.service.js';
 
-export function rankEligibleRiders(candidates) {
-  return [...candidates].sort((a, b) => {
-    if (a.distanceMeters !== b.distanceMeters) {
-      return a.distanceMeters - b.distanceMeters;
-    }
-    if (b.availableSlots !== a.availableSlots) {
-      return b.availableSlots - a.availableSlots;
-    }
-    return a.riderId.localeCompare(b.riderId);
-  });
-}
-
-function computeDistanceScore(distanceMeters) {
-  return Number((1 / (1 + Math.max(0, distanceMeters) / 1000)).toFixed(6));
+export function rankEligibleRiders(candidates, surgeMultiplier = 1) {
+  return rankEligibleRidersWithSurge(candidates, surgeMultiplier);
 }
 
 function computeRetryDelayMs(nextAttemptNumber) {
@@ -94,7 +83,9 @@ export async function processDispatchOrderJob(
     nowMs: now.getTime(),
   });
 
-  const ranked = rankEligibleRiders(candidates);
+  const demandFn = deps.computeDemandSnapshot ?? computeDemandSnapshot;
+  const { surgeMultiplier } = await demandFn({ db, nowMs: now.getTime() });
+  const ranked = rankEligibleRidersWithSurge(candidates, surgeMultiplier);
 
   if (ranked.length === 0) {
     if (attemptNumber < maxRetries) {
@@ -117,7 +108,7 @@ export async function processDispatchOrderJob(
 
   const chosen = ranked[0];
   const expiresAt = new Date(now.getTime() + offerTtlMs);
-  const rankingScore = computeDistanceScore(chosen.distanceMeters);
+  const rankingScore = chosen.rankingScore;
 
   let createdOffer;
   try {
@@ -138,10 +129,19 @@ export async function processDispatchOrderJob(
           status: 'PENDING',
           distanceMeters: chosen.distanceMeters,
           rankingScore,
+          surgeMultiplier,
           attemptNumber,
           expiresAt,
         },
-        select: { id: true, orderId: true, riderId: true, expiresAt: true, distanceMeters: true },
+        select: {
+          id: true,
+          orderId: true,
+          riderId: true,
+          expiresAt: true,
+          distanceMeters: true,
+          rankingScore: true,
+          surgeMultiplier: true,
+        },
       });
 
       await tx.order.update({
