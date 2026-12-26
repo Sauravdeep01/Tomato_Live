@@ -31,6 +31,15 @@ export function createApp() {
 
   app.use(express.json({ limit: '1mb' }));
 
+  app.get('/', (_req, res) =>
+    res.status(200).json({
+      service: 'tomato-live',
+      status: 'ok',
+      health: '/api/health',
+      docs: '/docs',
+    }),
+  );
+
   app.get('/docs.json', (_req, res) => res.status(200).json(openApiSpec));
   app.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
