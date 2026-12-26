@@ -173,4 +173,9 @@ export const env = Object.freeze({
   batchMaxPickupDistanceKm: Number(process.env.BATCH_MAX_PICKUP_DISTANCE_KM || '1.5'),
   batchMaxDropDistanceKm: Number(process.env.BATCH_MAX_DROP_DISTANCE_KM || '3.0'),
   etaAvgSpeedKmh: Number(process.env.ETA_AVG_SPEED_KMH || '25'),
+  enableEvalEndpoints: parseBoolean(
+    process.env.ENABLE_EVAL_ENDPOINTS,
+    false,
+    'ENABLE_EVAL_ENDPOINTS',
+  ),
 });

@@ -43,8 +43,8 @@ export async function enqueueDispatchOrderJob({
   jobSuffix = '',
 }) {
   const queue = getDispatchQueue();
-  const safeSuffix = jobSuffix ? `:${jobSuffix}` : '';
-  const jobId = `dispatch:${orderId}:a${attemptNumber}${safeSuffix}`;
+  const safeSuffix = jobSuffix ? `-${jobSuffix}` : '';
+  const jobId = `dispatch-${orderId}-a${attemptNumber}${safeSuffix}`;
 
   const job = await queue.add(
     JOB_DISPATCH_ORDER,
@@ -64,7 +64,7 @@ export async function enqueueOfferExpiryJob({
   delayMs = env.dispatchOfferTtlSeconds * 1000,
 }) {
   const queue = getDispatchQueue();
-  const jobId = `expire-offer:${offerId}`;
+  const jobId = `expire-offer-${offerId}`;
 
   const job = await queue.add(
     JOB_EXPIRE_OFFER,
